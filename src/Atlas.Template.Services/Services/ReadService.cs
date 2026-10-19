@@ -7,7 +7,6 @@ using Atlas.Template.Services.IServices;
 using Atlas.Template.Services.Responses;
 using Mapster;
 using System.Collections.Generic;
-using System.Net;
 using System.Threading.Tasks;
 
 namespace Atlas.Template.Services.Services
@@ -44,12 +43,13 @@ namespace Atlas.Template.Services.Services
         public async Task<Response> GetByIdAsync(TKey id)
         {
             var resource = await _repository.GetByIdAsync(id);
-            if(resource == null)
+            if (resource == null)
             {
-                return Response.Fail(message: "resource not found", statusCode: (int)HttpStatusCode.NotFound);
+                return Response.NotFound(message: "resource not found");
             }
 
-            return Response.Success(data: resource.Adapt<TDetailsDto>(), statusCode: (int)HttpStatusCode.OK);
+            return Response.Success(data: resource.Adapt<TDetailsDto>());
         }
     }
+
 }

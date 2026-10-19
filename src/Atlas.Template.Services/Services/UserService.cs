@@ -7,9 +7,7 @@ using Atlas.Template.Services.SpecificationParams;
 using Mapster;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 
 namespace Atlas.Template.Services.Services
@@ -25,15 +23,15 @@ namespace Atlas.Template.Services.Services
 
         public async Task<Response> GetAllAsync(UserSpecParams specParams)
         {
-            var usersCount = await _userManager.Users.Where(user=>
+            var usersCount = await _userManager.Users.Where(user =>
             string.IsNullOrEmpty(specParams.UserName) ||
-            (user.FirstName+ ' ' +user.LastName).ToLower().Contains(specParams.UserName.ToLower())
+            (user.FirstName + ' ' + user.LastName).ToLower().Contains(specParams.UserName.ToLower())
             ).CountAsync();
 
             var users = await _userManager.Users.AsQueryable().Where(user =>
             string.IsNullOrEmpty(specParams.UserName) ||
             (user.FirstName + ' ' + user.LastName).ToLower().Contains(specParams.UserName.ToLower())
-            ).Skip((specParams.PageIndex-1) * specParams.PageSize)
+            ).Skip((specParams.PageIndex - 1) * specParams.PageSize)
             .Take(specParams.PageSize)
             .ToListAsync();
 
@@ -59,9 +57,8 @@ namespace Atlas.Template.Services.Services
         public async Task<Response> GetByIdAsync(string id)
         {
             var user = await _userManager.FindByIdAsync(id);
-            if(user == null)
-                return Response.Fail(message: "User not found", 
-                    statusCode: (int)HttpStatusCode.NotFound);
+            if (user == null)
+                return Response.NotFound(message: "User not found");
 
             var userData = user.Adapt<UserDetailsDto>();
             userData.Roles = (await _userManager.GetRolesAsync(user)).ToList();
