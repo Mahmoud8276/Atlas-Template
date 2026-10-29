@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Atlas.Template.Services.Responses;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Atlas.Template.Api.Controllers
 {
@@ -6,5 +7,10 @@ namespace Atlas.Template.Api.Controllers
     [ApiController]
     public class BaseController : ControllerBase
     {
+        protected IActionResult FromResponse(Response response)
+            => StatusCode(response.StatusCode, response);
+
+        protected IActionResult FromResponse<T>(Response<T> response)
+            => StatusCode(response.StatusCode, response);
     }
 }
