@@ -43,6 +43,25 @@ namespace Atlas.Template.Api.Controllers.V1
         }
 
 
+        // POST api/v1/account/external-login
+        [HttpPost("external-login")]
+        public async Task<IActionResult> ExternalLogin([FromBody] ExternalLoginDto dto)
+        {
+            var result = await _accountService.ExternalLoginAsync(dto);
+            if (result.IsSuccess)
+                SetRefreshTokenInCookie(result.Data.RefreshToken, result.Data.RefreshTokenExpiration);
+
+            return FromResponse(result);
+        }
+
+        // GET api/v1/account/external-login/providers
+        [HttpGet("external-login/providers")]
+        public IActionResult GetExternalLoginProviders()
+        {
+            return FromResponse(_accountService.GetExternalLoginProviders());
+        }
+
+
         // GET api/v1/account/confirm-email
         [HttpGet("confirm-email")]
         public async Task<IActionResult> ConfirmEmail([FromQuery] string userId, [FromQuery] string token)
