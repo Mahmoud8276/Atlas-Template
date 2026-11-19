@@ -1,6 +1,7 @@
 ﻿using Atlas.Template.Core.Dtos.AccountDtos;
 using Atlas.Template.Core.Dtos.AppUserDtos;
 using Atlas.Template.Core.Enums;
+using Atlas.Template.Core.Exceptions;
 using Atlas.Template.Core.Interfaces;
 using Atlas.Template.Core.Models;
 using Atlas.Template.Services.Emails;
@@ -32,6 +33,7 @@ namespace Atlas.Template.Services.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<AccountService> _logger;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IExternalAuthProviderResolver _externalAuthProviderResolver;
 
         public AccountService(
             SignInManager<AppUser> signInManager,
@@ -41,7 +43,8 @@ namespace Atlas.Template.Services.Services
             IEmailService emailService,
             IUnitOfWork unitOfWork,
             ILogger<AccountService> logger,
-            IHttpContextAccessor httpContextAccessor)
+            IHttpContextAccessor httpContextAccessor,
+            IExternalAuthProviderResolver externalAuthProviderResolver)
         {
             _signInManager = signInManager;
             _userManager = userManager;
@@ -51,6 +54,7 @@ namespace Atlas.Template.Services.Services
             _unitOfWork = unitOfWork;
             _logger = logger;
             _httpContextAccessor = httpContextAccessor;
+            _externalAuthProviderResolver = externalAuthProviderResolver;
         }
 
         private async Task<bool> UserExistsAsync(string email)
@@ -80,6 +84,139 @@ namespace Atlas.Template.Services.Services
             {
                 await FileHelper.DeleteFileAsync(imageName, "UserImages");
             }
+        }
+
+        private async Task<LoginDetailsDto> BuildLoginResultAsync(AppUser user)
+        {
+            RefreshToken refreshToken;
+            if (user.RefreshTokens.Any(token => token.IsActive))
+            {
+                refreshToken = user.RefreshTokens.First(token => token.IsActive);
+            }
+            else
+            {
+                refreshToken = _tokenService.GenerateRefreshToken();
+                user.RefreshTokens.Add(refreshToken);
+                await _userManager.UpdateAsync(user);
+            }
+
+            var userDetails = user.Adapt<UserDetailsDto>();
+            userDetails.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+
+            return new LoginDetailsDto()
+            {
+                User = userDetails,
+                AccessToken = await _tokenService.GenerateAccessTokenAsync(user),
+                RefreshToken = refreshToken.Token,
+                RefreshTokenExpiration = refreshToken.ExpiresOn
+            };
+        }
+
+        private async Task<AppUser> GetUserWithRefreshTokensAsync(string userId)
+        {
+            var user = await _userManager.Users
+                                         .Include(u => u.RefreshTokens)
+                                         .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user is null)
+                throw new ConflictException("The user account could not be loaded.");
+
+            return user;
+        }
+
+        private async Task<AppUser> FindOrCreateExternalUserAsync(ExternalUserInfo externalUser)
+        {
+            // 1. The external identity is already linked to a local account.
+            var linkedUser = await _userManager.FindByLoginAsync(externalUser.Provider, externalUser.ProviderKey);
+            if (linkedUser is not null)
+                return await GetUserWithRefreshTokensAsync(linkedUser.Id);
+
+            // 2. A local account already owns the provider-verified email address.
+            //    Auto-link only when the provider vouches for the email; otherwise we
+            //    could attach an external identity to an account it does not own.
+            if (externalUser.EmailVerified && !string.IsNullOrWhiteSpace(externalUser.Email))
+            {
+                var existingUser = await _userManager.FindByEmailAsync(externalUser.Email);
+                if (existingUser is not null)
+                {
+                    await LinkExternalLoginAsync(existingUser, externalUser);
+                    return await GetUserWithRefreshTokensAsync(existingUser.Id);
+                }
+            }
+
+            // 3. No account matches, create a brand new one.
+            return await CreateExternalUserAsync(externalUser);
+        }
+
+        private async Task LinkExternalLoginAsync(AppUser user, ExternalUserInfo externalUser)
+        {
+            var loginInfo = new UserLoginInfo(externalUser.Provider, externalUser.ProviderKey, externalUser.Provider);
+            var result = await _userManager.AddLoginAsync(user, loginInfo);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(error => error.Description));
+                throw new ConflictException($"Failed to link the {externalUser.Provider} account: {errors}");
+            }
+        }
+
+        private async Task<AppUser> CreateExternalUserAsync(ExternalUserInfo externalUser)
+        {
+            var appUser = new AppUser()
+            {
+                Email = externalUser.Email,
+                UserName = await GenerateUniqueUserNameAsync(externalUser),
+                FirstName = externalUser.FirstName ?? string.Empty,
+                LastName = externalUser.LastName ?? string.Empty,
+                // The provider owns and verifies the address, so there is nothing left for us to confirm.
+                EmailConfirmed = true
+            };
+
+            var createResult = await _userManager.CreateAsync(appUser);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join(", ", createResult.Errors.Select(error => error.Description));
+                throw new ConflictException($"Failed to create a user from the {externalUser.Provider} account: {errors}");
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(appUser, AppUserRoles.User.ToString());
+            if (!roleResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(appUser);
+                var errors = string.Join(", ", roleResult.Errors.Select(error => error.Description));
+                throw new ConflictException($"Failed to assign the default role to the external user: {errors}");
+            }
+
+            var loginInfo = new UserLoginInfo(externalUser.Provider, externalUser.ProviderKey, externalUser.Provider);
+            var loginResult = await _userManager.AddLoginAsync(appUser, loginInfo);
+            if (!loginResult.Succeeded)
+            {
+                await _userManager.DeleteAsync(appUser);
+                var errors = string.Join(", ", loginResult.Errors.Select(error => error.Description));
+                throw new ConflictException($"Failed to link the {externalUser.Provider} account: {errors}");
+            }
+
+            return appUser;
+        }
+
+        private async Task<string> GenerateUniqueUserNameAsync(ExternalUserInfo externalUser)
+        {
+            var baseName = !string.IsNullOrWhiteSpace(externalUser.Email)
+                ? externalUser.Email.Split('@')[0]
+                : $"{externalUser.Provider}{externalUser.ProviderKey}";
+
+            baseName = new string(baseName.Where(char.IsLetterOrDigit).ToArray());
+            if (string.IsNullOrEmpty(baseName))
+                baseName = externalUser.Provider;
+
+            var userName = baseName;
+            var suffix = 0;
+            while (await _userManager.FindByNameAsync(userName) is not null)
+            {
+                suffix++;
+                userName = $"{baseName}{suffix}";
+            }
+
+            return userName;
         }
 
 
@@ -172,28 +309,41 @@ namespace Atlas.Template.Services.Services
             if (!signInResult.Succeeded)
                 return Response<LoginDetailsDto>.Unauthorized("Invalid Email Or Password!");
 
-            RefreshToken refreshToken;
-            if (user.RefreshTokens.Any(token => token.IsActive))
+            return Response<LoginDetailsDto>.Success(await BuildLoginResultAsync(user));
+        }
+
+        public async Task<Response<LoginDetailsDto>> ExternalLoginAsync(ExternalLoginDto dto)
+        {
+            var provider = _externalAuthProviderResolver.Resolve(dto.Provider);
+
+            ExternalUserInfo externalUser;
+            try
             {
-                refreshToken = user.RefreshTokens.First(token => token.IsActive);
+                externalUser = await provider.ValidateAsync(dto);
             }
-            else
+            catch (AppException ex)
             {
-                refreshToken = _tokenService.GenerateRefreshToken();
-                user.RefreshTokens.Add(refreshToken);
-                await _userManager.UpdateAsync(user);
+                _logger.LogWarning(ex, "External token validation failed for provider {Provider}", provider.Name);
+                return Response<LoginDetailsDto>.Fail(ex.Message, (int)ex.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "External token validation failed for provider {Provider}", provider.Name);
+                return Response<LoginDetailsDto>.Unauthorized("Invalid external authentication token.");
             }
 
-            var userDetails = user.Adapt<UserDetailsDto>();
-            userDetails.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var user = await FindOrCreateExternalUserAsync(externalUser);
 
-            return Response<LoginDetailsDto>.Success(new LoginDetailsDto()
-            {
-                User = userDetails,
-                AccessToken = await _tokenService.GenerateAccessTokenAsync(user),
-                RefreshToken = refreshToken.Token,
-                RefreshTokenExpiration = refreshToken.ExpiresOn
-            });
+            return Response<LoginDetailsDto>.Success(await BuildLoginResultAsync(user));
+        }
+
+        public Response GetExternalLoginProviders()
+        {
+            var providers = _externalAuthProviderResolver.GetEnabledProviders()
+                .Select(provider => provider.Name)
+                .ToList();
+
+            return Response.Success(data: providers);
         }
 
         public async Task<Response> ConfirmEmailAsync(string userId, string token)

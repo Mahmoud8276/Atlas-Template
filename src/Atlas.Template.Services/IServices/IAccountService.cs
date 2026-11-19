@@ -9,6 +9,8 @@ namespace Atlas.Template.Services.IServices
     {
         public Task<Response> RegisterUserAsync(RegisterDto dto);
         public Task<Response<LoginDetailsDto>> LoginUserAsync(LoginDto dto);
+        public Task<Response<LoginDetailsDto>> ExternalLoginAsync(ExternalLoginDto dto);
+        public Response GetExternalLoginProviders();
         public Task<Response> ConfirmEmailAsync(string userId, string token);
         public Task<Response> SendConfirmEmailAsync(ConfirmEmailDto dto);
         public Task<Response> ForgetPasswordAsync(ForgetPasswordDto dto);

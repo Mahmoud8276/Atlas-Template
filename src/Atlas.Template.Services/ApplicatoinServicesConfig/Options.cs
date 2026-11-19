@@ -12,6 +12,8 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
         {
             services.Configure<EmailOptions>(configuration.GetSection("Email"));
             services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
+            services.Configure<GoogleAuthOptions>(configuration.GetSection("Authentication:Google"));
+            services.Configure<FacebookAuthOptions>(configuration.GetSection("Authentication:Facebook"));
 
             return services;
         }
