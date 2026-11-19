@@ -34,6 +34,17 @@ Every environment-specific value Atlas needs — connection strings, signing key
     "SenderName": "Atlas Template",
     "Password": "",
     "Port": 587
+  },
+  "Authentication": {
+    "Google": {
+      "Enabled": false,
+      "ClientId": ""
+    },
+    "Facebook": {
+      "Enabled": false,
+      "AppId": "",
+      "AppSecret": ""
+    }
   }
 }
 ```
@@ -50,6 +61,8 @@ Every environment-specific value Atlas needs — connection strings, signing key
 | `Email:SenderEmail` / `Email:SenderName` | The address and display name mail is sent from. | The mailbox you're sending through, and whatever display name you want recipients to see. |
 | `Email:Password` | Credential used to authenticate with the SMTP server. | For Gmail, an app password generated from your Google account — not your regular account password. See [`docs/09-email-system.md`](08-email-system.md) for how these are used to send mail. |
 | `Storage:BaseUrl` | The base URL the running application is reachable at, used to build absolute links such as email confirmation URLs and uploaded image URLs. | Locally, whatever `launchSettings.json` has the API listening on (e.g. `https://localhost:7001`); in a deployed environment, that environment's actual public URL. |
+| `Authentication:Google:Enabled` / `ClientId` | Whether Google sign-in is offered, and the OAuth client id its `id_token`s are validated against. | The client id from your Google Cloud OAuth credentials. See [`docs/12-external-login.md`](12-external-login.md). |
+| `Authentication:Facebook:Enabled` / `AppId` / `AppSecret` | Whether Facebook sign-in is offered, plus the app credentials used to verify an access token belongs to your app. | The app id and secret from your Facebook app's settings. See [`docs/12-external-login.md`](12-external-login.md). |
 
 ## Getting configuration into code: the options pattern
 

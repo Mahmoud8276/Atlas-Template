@@ -34,6 +34,7 @@ You're a .NET developer starting a new Web API project and want a solid, opinion
 | Framework | ASP.NET Core 8 (.NET 8) |
 | Data access | Entity Framework Core 8 (SQL Server) |
 | Identity & auth | ASP.NET Core Identity, JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`) |
+| External login | Google.Apis.Auth (Google id_token), Facebook Graph API |
 | Validation | FluentValidation |
 | Object mapping | Mapster |
 | Email | MailKit / MimeKit |
@@ -74,6 +75,7 @@ Atlas-template/
 - **Clean Architecture layering** 
 - **ASP.NET Core Identity** 
 - **JWT authentication** with refresh token rotation and explicit revocation (cookie-based refresh token delivery)
+- **External login** — client-side token exchange for Google and Facebook, extensible to any provider via `IExternalAuthProvider` (auto-discovered, no schema change)
 - **Generic repository + Unit of Work pattern**
 - **Specification pattern** for filtering, ordering, includes, and pagination without leaking query logic into services
 - **Generic Read/Write service pattern** 
@@ -160,6 +162,18 @@ Atlas Template uses the standard ASP.NET Core configuration system. Configure th
     "SenderName": "Atlas Template", // Display name shown to recipients
     "Password": "", // SMTP password or provider-specific app password
     "Port": 587 // SMTP port
+  },
+
+  "Authentication": {
+    "Google": {
+      "Enabled": false, // Enable Google Sign-In
+      "ClientId": "" // OAuth client id the Google id_token is issued for
+    },
+    "Facebook": {
+      "Enabled": false, // Enable Facebook Login
+      "AppId": "", // Facebook application id
+      "AppSecret": "" // Facebook application secret
+    }
   }
 }
 
@@ -211,3 +225,4 @@ Each file in `docs/` covers one part of the template in a tutorial style — a s
 | 09 | [Data Seeding](docs/09-data-seeding.md) | Writing a new seeder and how ordering/auto-discovery works |
 | 10 | [API Versioning & Responses](docs/10-api-versioning-and-responses.md) | Version routing, Swagger setup, the `Response<T>` envelope |
 | 11 | [Configuration & Options](docs/11-configuration-and-options.md) | Required settings and the options pattern |
+| 12 | [External Login](docs/12-external-login.md) | Google/Facebook sign-in via client-side token exchange, and adding your own provider |

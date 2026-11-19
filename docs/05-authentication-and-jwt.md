@@ -101,6 +101,10 @@ var userId = _httpContextAccessor.HttpContext.GetRequiredUserId(); // reads Clai
 
 This is how `GetUserDataAsync`, `UpdateUserDataAsync`, `DeleteUserDataAsync`, and `ChangePasswordAsync` all know *which* user they're acting on without the caller having to pass an id explicitly — it's always "the user attached to this token."
 
+## External login
+
+Atlas also supports signing in through external providers (Google, Facebook). The client runs the provider's OAuth flow itself and POSTs the resulting token to the API, which validates it and then issues the *same* JWT + refresh cookie pair described above — an external login is, at the end, just a login. The flow reuses `BuildLoginResultAsync`, the `RefreshToken` entity, and `AspNetUserLogins` for account linking, so nothing about the token scheme changes. See [`docs/12-external-login.md`](12-external-login.md) for the full picture.
+
 ---
 
 **Next:** [06 — Account & User Endpoints](06-account-and-user-endpoints.md)
