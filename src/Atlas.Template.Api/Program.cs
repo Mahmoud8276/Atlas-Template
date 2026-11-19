@@ -122,3 +122,6 @@ app.UseStaticFiles();
 app.MapControllers();
 
 app.Run();
+
+// Exposed so the integration test project can reference the application's entry point.
+public partial class Program { }

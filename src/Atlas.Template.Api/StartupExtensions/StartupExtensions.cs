@@ -14,7 +14,11 @@ namespace Atlas.Template.Api.StartupExtensions
             using var scope = app.Services.CreateScope();
 
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await context.Database.MigrateAsync();
+
+            // Only relational providers support migrations; non-relational providers
+            // (such as the in-memory provider used by integration tests) are created directly.
+            if (context.Database.IsRelational())
+                await context.Database.MigrateAsync();
 
             await scope.SeedDataAsync();
         }
