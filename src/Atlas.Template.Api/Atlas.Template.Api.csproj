@@ -24,6 +24,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Atlas.Template.Services\Atlas.Template.Services.csproj" />
+    <ProjectReference Include="..\Atlas.Template.Migrations.SqlServer\Atlas.Template.Migrations.SqlServer.csproj" />
+    <ProjectReference Include="..\Atlas.Template.Migrations.PostgreSql\Atlas.Template.Migrations.PostgreSql.csproj" />
   </ItemGroup>
 
 </Project>
