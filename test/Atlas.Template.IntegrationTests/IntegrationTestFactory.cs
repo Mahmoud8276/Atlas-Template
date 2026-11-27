@@ -13,7 +13,7 @@ namespace Atlas.Template.IntegrationTests
 {
     /// <summary>
     /// Boots the real application (Program.cs and its full composition root) but swaps
-    /// the SQL Server database for a unique in-memory database and replaces the real
+    /// the configured relational database for a unique in-memory database and replaces the real
     /// external providers with <see cref="StubExternalAuthProvider"/>.
     /// </summary>
     public class IntegrationTestFactory : WebApplicationFactory<Program>
@@ -29,7 +29,9 @@ namespace Atlas.Template.IntegrationTests
             var settings = new Dictionary<string, string>
             {
                 ["ASPNETCORE_ENVIRONMENT"] = "Testing",
-                ["ConnectionStrings__DefaultConnection"] = "Server=(localdb)\\MSSQLLocalDB;Database=AtlasTests;Trusted_Connection=True;",
+                ["Database__Provider"] = "SqlServer",
+                ["Database__SqlServer__ConnectionString"] = "Server=(localdb)\\MSSQLLocalDB;Database=AtlasTests;Trusted_Connection=True;",
+                ["Database__SqlServer__MigrationsAssembly"] = "Atlas.Template.Migrations.SqlServer",
                 ["Storage__BaseUrl"] = "https://localhost",
                 ["Jwt__Key"] = "integration-test-signing-key-that-is-long-enough-0123456789",
                 ["Jwt__Issuer"] = "Atlas.Tests",
