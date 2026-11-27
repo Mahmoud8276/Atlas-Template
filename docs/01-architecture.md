@@ -1,14 +1,18 @@
 # 01 — Architecture
 
-Atlas Template is organized into four projects, each with a clearly defined responsibility. The separation is enforced through project dependencies, keeping infrastructure concerns isolated from the core of the application and making the template easier to extend and maintain.
+Atlas Template is organized into four main projects, each with a clearly defined responsibility, plus two small projects that hold provider-specific EF Core migrations. The separation is enforced through project dependencies, keeping infrastructure concerns isolated from the core of the application and making the template easier to extend and maintain.
 
 ## Dependency Rule
 
 The projects follow a one-way dependency flow:
 
 ```text
-Atlas.Template.Api
-        │
+Atlas.Template.Api ──► Atlas.Template.Migrations.SqlServer
+        │                     │
+        │                     └──────► Atlas.Template.Infrastructure
+        ├────► Atlas.Template.Migrations.PostgreSql
+        │                     │
+        │                     └──────► Atlas.Template.Infrastructure
         ▼
 Atlas.Template.Services ──────► Atlas.Template.Infrastructure
         │                              │
@@ -19,11 +23,15 @@ Atlas.Template.Core ◄──────────────────┘
 In terms of project references:
 
 ```text
-Api            → Services
-Services       → Core, Infrastructure
-Infrastructure → Core
-Core           → Nothing
+Api                            → Services, Migrations.SqlServer, Migrations.PostgreSql
+Services                       → Core, Infrastructure
+Infrastructure                 → Core
+Migrations.SqlServer           → Infrastructure
+Migrations.PostgreSql          → Infrastructure
+Core                           → Nothing
 ```
+
+The migration projects point inward to Infrastructure, and Infrastructure never points back out to them. Only the API references both migration projects: it is the composition root and needs them present at runtime so `MigrateAsync()` can discover the migrations for whichever provider is active. Services selects the provider but does not need to load a migration assembly.
 
 `Atlas.Template.Core` is therefore the innermost layer and has no dependency on any other project.
 
@@ -77,8 +85,9 @@ It contains:
 * `UnitOfWork`
 * `SpecificationEvaluator`
 * Entity configurations
-* EF Core migrations
 * Data seeders
+
+Migrations are deliberately **not** here: a single provider-neutral model can produce different SQL for each provider, so each provider gets its own migrations project. See [13 — Database Providers](13-database-providers.md).
 
 Infrastructure implements the contracts defined by Core.
 
@@ -152,6 +161,19 @@ Business logic should live in the Services layer rather than inside controllers.
 
 ---
 
+### `Atlas.Template.Migrations.SqlServer` and `Atlas.Template.Migrations.PostgreSql`
+
+Each project contains one provider's EF Core migrations, model snapshot, and an `IDesignTimeDbContextFactory<AppDbContext>` that pins the design-time model to that provider. They reference Infrastructure (for `AppDbContext` and the entity configurations), the matching EF Core provider package, and nothing else in the application.
+
+Keeping them separate has two benefits:
+
+* The generated SQL belongs to the provider that will run it — `nvarchar`/`datetime2` on SQL Server, PostgreSQL types on PostgreSQL.
+* The same `AppDbContext` can be used with either provider at runtime; only `Database:Provider` and the active connection string change.
+
+The API references both projects so migrations are available at startup, while Services makes the provider choice through `IOptions<DatabaseOptions>`. See [13 — Database Providers](13-database-providers.md) for the full workflow.
+
+---
+
 # Adding a New Feature
 
 To see how the architecture works in practice, consider adding a `Product` feature.
@@ -218,10 +240,10 @@ Generic Repository
 AppDbContext
        │
        ▼
-SQL Server
+Configured database provider
 ```
 
-For a complete implementation walkthrough, see [13 — Building a New Feature](13-building-a-new-feature.md).
+For a complete implementation walkthrough, see [14 — Building a New Feature](14-building-a-new-feature.md) (planned).
 
 ---
 
