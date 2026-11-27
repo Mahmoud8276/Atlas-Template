@@ -9,7 +9,7 @@ namespace Atlas.Template.Core.Models
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public string? Image { get; set; }
-        public DateTime RegistrationTimestamp { get; set; }
+        public DateTime RegistrationTimestamp { get; set; } = DateTime.UtcNow;
         public List<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
     }
 }
