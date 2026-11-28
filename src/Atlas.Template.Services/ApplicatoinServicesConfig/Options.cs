@@ -1,6 +1,7 @@
 ﻿using Atlas.Template.Core.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Atlas.Template.Services.ApplicatoinServicesConfig
 {
@@ -10,6 +11,11 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
             this IServiceCollection services, 
             IConfiguration configuration)
         {
+            services.AddOptions<DatabaseOptions>()
+                    .Bind(configuration.GetSection("Database"))
+                    .ValidateOnStart();
+            services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
+
             services.Configure<EmailOptions>(configuration.GetSection("Email"));
             services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
             services.Configure<GoogleAuthOptions>(configuration.GetSection("Authentication:Google"));

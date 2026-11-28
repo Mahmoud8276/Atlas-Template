@@ -9,8 +9,8 @@ namespace Atlas.Template.Infrastructure.ModelsConfig
     {
         public void Configure(EntityTypeBuilder<AppUser> builder)
         {
-            builder.Property(x => x.RegistrationTimestamp)
-                   .HasDefaultValueSql("SYSUTCDATETIME()");
+            // RegistrationTimestamp is set by the application (see AppUser) instead of
+            // a provider-specific SQL default, so the model works on every provider.
         }
     }
 }

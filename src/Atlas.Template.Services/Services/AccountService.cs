@@ -295,9 +295,14 @@ namespace Atlas.Template.Services.Services
 
         public async Task<Response<LoginDetailsDto>> LoginUserAsync(LoginDto dto)
         {
+            // Identity stores an uppercase normalized email; matching on it keeps login
+            // behaviour consistent on case-insensitive (SQL Server) and case-sensitive
+            // (PostgreSQL) providers alike.
+            var normalizedEmail = _userManager.NormalizeEmail(dto.Email);
+
             var user = await _userManager.Users
                                         .Include(u => u.RefreshTokens)
-                                        .FirstOrDefaultAsync(u => u.Email == dto.Email);
+                                        .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail);
             if (user is null)
                 return Response<LoginDetailsDto>.Unauthorized("Invalid Email Or Password!");
 

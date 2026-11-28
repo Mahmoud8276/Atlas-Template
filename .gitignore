@@ -488,4 +488,5 @@ $RECYCLE.BIN/
 **/appsettings.Production.json
 
 src/Atlas.Template.Api/wwwroot/files/UserImages/*
-src/Atlas.Template.Infrastructure/Migrations/*
+src/Atlas.Template.Migrations.SqlServer/Migrations/*
+src/Atlas.Template.Migrations.PostgreSql/Migrations/*

@@ -15,8 +15,16 @@ Every environment-specific value Atlas needs — connection strings, signing key
     }
   },
   "AllowedHosts": "*",
-  "ConnectionStrings": {
-    "DefaultConnection": ""
+  "Database": {
+    "Provider": "SqlServer",
+    "SqlServer": {
+      "ConnectionString": "",
+      "MigrationsAssembly": "Atlas.Template.Migrations.SqlServer"
+    },
+    "PostgreSql": {
+      "ConnectionString": "",
+      "MigrationsAssembly": "Atlas.Template.Migrations.PostgreSql"
+    }
   },
   "Storage": {
     "BaseUrl": ""
@@ -53,7 +61,9 @@ Every environment-specific value Atlas needs — connection strings, signing key
 
 | Property | Meaning | Where the value comes from |
 |---|---|---|
-| `ConnectionStrings:DefaultConnection` | The SQL Server connection string `AppDbContext` uses to connect. | Your SQL Server instance's connection details — e.g. `Server=localhost;Database=AtlasTemplate;Trusted_Connection=True;TrustServerCertificate=True;` for a local instance. |
+| `Database:Provider` | Which provider is active: `SqlServer` or `PostgreSql`. | A deliberate deployment choice. Changing it is a redeploy, not a hot swap — see [13 — Database Providers](13-database-providers.md). |
+| `Database:SqlServer:ConnectionString` / `Database:PostgreSql:ConnectionString` | Connection string for each provider. Only the active provider's value is used. | Your database instance's connection details — e.g. `Server=localhost;Database=AtlasTemplate;Trusted_Connection=True;TrustServerCertificate=True;` for local SQL Server, or `Host=localhost;Database=atlas;Username=postgres;Password=...` for PostgreSQL. |
+| `Database:SqlServer:MigrationsAssembly` / `Database:PostgreSql:MigrationsAssembly` | Simple assembly name holding that provider's migrations. | The project names `Atlas.Template.Migrations.SqlServer` / `Atlas.Template.Migrations.PostgreSql`; EF loads the active one at startup. |
 | `Jwt:Key` | The symmetric key used to sign access tokens. | Not looked up anywhere — you generate any sufficiently long, random string yourself. It just needs to stay consistent for as long as tokens signed with it should remain valid. |
 | `Jwt:Issuer` / `Jwt:Audience` | Identify who issued the token and who it's intended for. | Conventionally your application's name or domain (e.g. `AtlasTemplate.Api`). They don't need to resolve to anything real — they just need to match between issuing and validating, which both happen inside this same app. |
 | `Jwt:ExpirationInMinutes` / `Jwt:RefreshTokenExpirationInDays` | How long an access token and a refresh token stay valid, respectively. | A policy choice you set, not a value you look up — see [`docs/05-authentication-and-jwt.md`](05-authentication-and-jwt.md) for how each is used. |
@@ -92,3 +102,29 @@ public EmailService(IOptions<EmailOptions> emailOptions) => _emailOptions = emai
 ```
 
 The appeal of doing it this way rather than indexing into configuration directly is that a section's shape only exists in one place. A typo in a key name, or the wrong type for a value, surfaces at startup when the section is bound — not silently, the first time some deep call site happens to read a `null`. It also opens the door to `IOptionsSnapshot<T>` or `IOptionsMonitor<T>` later on, if configuration ever needs to reload without a full restart.
+
+## Database options are validated at startup
+
+`DatabaseOptions` follows the same pattern, but holds a provider selector plus one nested settings object per provider:
+
+```csharp
+public class DatabaseOptions
+{
+    public DatabaseProvider Provider { get; set; }
+    public DatabaseProviderOptions SqlServer { get; set; } = new();
+    public DatabaseProviderOptions PostgreSql { get; set; } = new();
+
+    public DatabaseProviderOptions GetActive() => Provider switch
+    {
+        DatabaseProvider.SqlServer => SqlServer,
+        DatabaseProvider.PostgreSql => PostgreSql,
+        _ => throw new InvalidOperationException($"Unsupported database provider '{Provider}'.")
+    };
+}
+```
+
+`Options.cs` binds it with `ValidateOnStart()` and registers `DatabaseOptionsValidator`. A missing or blank active connection string, an undefined provider, or a migrations assembly that cannot be loaded therefore fails while the app is starting, not on the first request. Settings for the inactive provider are intentionally ignored.
+
+`ApplicationDbContext.cs` reads `IOptions<DatabaseOptions>.Value` at service registration time and calls `UseSqlServer` or `UseNpgsql` with the active provider's connection string and migrations assembly. No other layer needs to know which provider is in use.
+
+**Next:** [12 — External Login](12-external-login.md) or [13 — Database Providers](13-database-providers.md).

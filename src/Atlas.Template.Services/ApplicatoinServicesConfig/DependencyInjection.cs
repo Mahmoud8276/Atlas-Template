@@ -7,13 +7,13 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
     {
         public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration config)
         {
-            services.AddApplicationDbContextConfigurations(config);
+            services.AddOptionsConfigurations(config);
+            services.AddApplicationDbContextConfigurations();
             services.AddIdentityConfigurations();
             services.AddDataSeedersConfigurations();
             services.AddCustomServicesConfigurations();
             services.AddRepositoriesConfigurations();
             services.AddMappingProfilesConfigurations(config);
-            services.AddOptionsConfigurations(config);
             services.AddAuthenticationAndAuthorizationConfigurations(config);
 
 
