@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace Atlas.Template.Core.Dtos.AccountDtos
 {
     /// <summary>
@@ -9,7 +7,6 @@ namespace Atlas.Template.Core.Dtos.AccountDtos
     /// </summary>
     public class ExternalLoginDto
     {
-        [Required(ErrorMessage = "Provider Is Required!")]
         public string Provider { get; set; }
 
         /// <summary>

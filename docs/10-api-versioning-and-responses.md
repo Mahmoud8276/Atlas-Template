@@ -48,7 +48,7 @@ builder.Services.AddApiVersioning()
 
 ## The response envelope
 
-Every service method returns a `Response` (or, if you choose to use it, `Response<T>`) rather than the raw result or a thrown exception for expected outcomes — see [`docs/08-exception-handling.md`](07-exception-handling.md) for when a thrown `AppException` is the better fit instead.
+Every service method returns a `Response` (or, if you choose to use it, `Response<T>`) rather than the raw result or a thrown exception for expected outcomes — see [`docs/07-exception-handling.md`](07-exception-handling.md) for when a thrown `AppException` is the better fit instead.
 
 ```csharp
 public class BaseResponse

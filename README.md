@@ -48,9 +48,9 @@ Atlas follows Clean Architecture across its four main projects, each depending o
 
 ![Architecture layers](assets/01-architecture-layers.svg)
 
-- **`Atlas.Template.Core`** — the innermost layer. Domain models, interfaces, DTOs, custom exceptions, options, and enums. No project references — everything else depends on this, it depends on nothing.
+- **`Atlas.Template.Core`** — the innermost layer. Domain models, interfaces, DTOs, FluentValidation validators, custom exceptions, options, and enums. No project references — everything else depends on this, it depends on nothing.
 - **`Atlas.Template.Infrastructure`** — EF Core concerns: `AppDbContext`, the generic repository, `UnitOfWork`, entity configurations, and data seeders. Knows nothing about HTTP, business rules, or which database provider is active.
-- **`Atlas.Template.Services`** — the business layer. Generic Read/Write service base classes, concrete services (account, user, token, email), validation, mapping, and all the `IServiceCollection` wiring that `Program.cs` calls into. This is where the active provider is selected.
+- **`Atlas.Template.Services`** — the business layer. Generic Read/Write service base classes, concrete services (account, user, token, email), mapping, and all the `IServiceCollection` wiring that `Program.cs` calls into. This is where the active provider and the validators from Core are registered.
 - **`Atlas.Template.Api`** — the composition root. Thin controllers, the global exception handler, Swagger/versioning setup, and `Program.cs`. It references the migration projects so migrations can be found at runtime.
 - **`Atlas.Template.Migrations.SqlServer`** / **`Atlas.Template.Migrations.PostgreSql`** — one migrations set per provider, each with its own design-time factory. They depend only on Infrastructure and never the other way around.
 
@@ -62,9 +62,9 @@ See [`docs/01-architecture.md`](docs/01-architecture.md) for the full breakdown 
 Atlas-template/
 ├── src/
 │   ├── Atlas.Template.Api/                  # Controllers, Program.cs, exception handler, Swagger
-│   ├── Atlas.Template.Core/                 # Models, interfaces, DTOs, exceptions, options
+│   ├── Atlas.Template.Core/                 # Models, interfaces, DTOs, validators, exceptions, options
 │   ├── Atlas.Template.Infrastructure/       # DbContext, repositories, entity configs, data seeders
-│   ├── Atlas.Template.Services/             # Business services, DI wiring, validation, mapping
+│   ├── Atlas.Template.Services/             # Business services, DI wiring, mapping
 │   ├── Atlas.Template.Migrations.SqlServer/ # SQL Server migrations + design-time factory
 │   └── Atlas.Template.Migrations.PostgreSql/# PostgreSQL migrations + design-time factory
 ├── docs/                                    # Tutorial-style documentation
@@ -83,10 +83,10 @@ Atlas-template/
 - **Generic repository + Unit of Work pattern**
 - **Specification pattern** for filtering, ordering, includes, and pagination without leaking query logic into services
 - **Generic Read/Write service pattern** 
-- **FluentValidation** 
+- **FluentValidation** request validators in Core, surfaced as `ValidationProblemDetails`
 - **Unified error handling**
 - **API versioning** 
-- **Consistent response envelope** (`Response` / `Response<T>`) across every endpoint
+- **Consistent response envelope** (`Response` / `Response<T>`) for handled outcomes (validation failures use `ValidationProblemDetails`)
 - **Data seeders** with automatic discovery via reflection and explicit run ordering
 - **Custom email system** — layout-wrapped HTML templates sent via MailKit
 - **File upload handling** 
@@ -248,3 +248,4 @@ Each file in `docs/` covers one part of the template in a tutorial style — a s
 | 11 | [Configuration & Options](docs/11-configuration-and-options.md) | Required settings and the options pattern |
 | 12 | [External Login](docs/12-external-login.md) | Google/Facebook sign-in via client-side token exchange, and adding your own provider |
 | 13 | [Database Providers](docs/13-database-providers.md) | Selecting SQL Server or PostgreSQL, provider-specific migrations, and adding a provider |
+| 14 | [Validation](docs/14-validation.md) | FluentValidation validators in Core, the global filter, and `ValidationProblemDetails` |

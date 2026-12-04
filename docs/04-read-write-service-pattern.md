@@ -35,7 +35,7 @@ Each of these calls a pair of hooks around the actual database operation:
 
 **Why hooks instead of just overriding the whole method:** if you only need to add one rule — say, rejecting a duplicate SKU before a `Product` is created — overriding `BeforeCreateAsync` lets you add that one rule without reimplementing validation, mapping, persistence, and response-shaping yourself. The `Before*` hooks return a `Response`; if `IsSuccess` is `false`, `WriteService` stops immediately and returns that response without touching the database. The `After*` hooks run once the save has already succeeded — useful for side effects like sending a notification, and they don't affect the response since it's already been decided.
 
-Validators are optional constructor parameters (`IValidator<TCreateDto>?`, `IValidator<TUpdateDto>?`) — if you don't register one, `WriteService` just skips validation for that DTO. See [`docs/07-validation.md`](07-validation.md) for how to register one.
+Validators are optional constructor parameters (`IValidator<TCreateDto>?`, `IValidator<TUpdateDto>?`) — if you don't register one, `WriteService` just skips validation for that DTO. See [`docs/14-validation.md`](14-validation.md) for how to register one.
 
 ## Worked example: a `ProductService` with one custom rule
 

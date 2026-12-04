@@ -14,6 +14,7 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
             services.AddCustomServicesConfigurations();
             services.AddRepositoriesConfigurations();
             services.AddMappingProfilesConfigurations(config);
+            services.AddValidation();
             services.AddAuthenticationAndAuthorizationConfigurations(config);
 
 

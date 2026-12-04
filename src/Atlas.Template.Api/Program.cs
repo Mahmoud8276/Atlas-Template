@@ -9,6 +9,7 @@ using System;
 using Atlas.Template.Api.ExceptionHandlers;
 using System.Text.Json.Serialization;
 using Serilog;
+using Atlas.Template.Api.Filters;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,7 +21,11 @@ builder.Host.UseSerilog((hostBuilderContext, serviceProvider, loggerConfiguratio
                        .ReadFrom.Services(serviceProvider);
 });
 
-builder.Services.AddControllers().AddJsonOptions(options =>
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ValidationFilter>();
+
+}).AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;

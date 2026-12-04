@@ -49,4 +49,6 @@ The whole controller requires the `Admin` role — there's no per-action overrid
 
 ---
 
-**Next:** [07 — Validation](07-validation.md)
+These endpoints rely on the FluentValidation setup described in [`docs/14-validation.md`](14-validation.md).
+
+**Next:** [07 — Exception Handling](07-exception-handling.md)

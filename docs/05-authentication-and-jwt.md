@@ -47,7 +47,7 @@ services.AddAuthentication(options =>
 
 `ClockSkew = TimeSpan.Zero` is a deliberate choice — by default ASP.NET Core allows a 5-minute grace period past a token's expiry, and Atlas turns that off so `ExpirationInMinutes` means exactly what it says.
 
-`options.Events = JwtBearerEventsConfig.Build()` is what makes an expired or missing token return the same `ProblemDetails` shape as every other error in the API, instead of the framework's default empty 401 — see [`docs/08-exception-handling.md`](08-exception-handling.md) for the full picture of how that connects.
+`options.Events = JwtBearerEventsConfig.Build()` is what makes an expired or missing token return the same `ProblemDetails` shape as every other error in the API, instead of the framework's default empty 401 — see [`docs/07-exception-handling.md`](07-exception-handling.md) for the full picture of how that connects.
 
 ## `TokenService` — issuing tokens
 
