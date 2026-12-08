@@ -16,6 +16,11 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
                     .ValidateOnStart();
             services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
 
+            services.AddOptions<StorageOptions>()
+                    .Bind(configuration.GetSection("Storage"))
+                    .ValidateOnStart();
+            services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsValidator>();
+
             services.Configure<EmailOptions>(configuration.GetSection("Email"));
             services.Configure<JwtOptions>(configuration.GetSection("Jwt"));
             services.Configure<GoogleAuthOptions>(configuration.GetSection("Authentication:Google"));
