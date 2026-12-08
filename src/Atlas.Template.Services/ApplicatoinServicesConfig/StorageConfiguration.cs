@@ -14,6 +14,7 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
         public static IServiceCollection AddStorageConfigurations(this IServiceCollection services)
         {
             services.AddSingleton<IFileUrlSigner, FileUrlSigner>();
+            services.AddSingleton<S3ClientFactory>();
             services.AddSingleton<IStorageResolver, StorageResolver>();
 
             return services;

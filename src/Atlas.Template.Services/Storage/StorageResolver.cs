@@ -17,13 +17,18 @@ namespace Atlas.Template.Services.Storage
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly IOptions<StorageOptions> _options;
+        private readonly S3ClientFactory _s3ClientFactory;
         private readonly ConcurrentDictionary<(string VendorName, StorageVisibility Visibility), IFileStorage> _cache
             = new ConcurrentDictionary<(string VendorName, StorageVisibility Visibility), IFileStorage>();
 
-        public StorageResolver(IServiceProvider serviceProvider, IOptions<StorageOptions> options)
+        public StorageResolver(
+            IServiceProvider serviceProvider,
+            IOptions<StorageOptions> options,
+            S3ClientFactory s3ClientFactory)
         {
             _serviceProvider = serviceProvider;
             _options = options;
+            _s3ClientFactory = s3ClientFactory;
         }
 
         public IFileStorage Get(StorageVendor vendor, StorageVisibility visibility)
@@ -76,8 +81,12 @@ namespace Atlas.Template.Services.Storage
                     options,
                     _serviceProvider.GetRequiredService<IFileUrlSigner>()),
 
-                FileStorageProvider.S3 => throw new NotSupportedException(
-                    "S3 storage is not available in this build yet."),
+                FileStorageProvider.S3 => new S3FileStorage(
+                    vendorName,
+                    visibility,
+                    location,
+                    vendor.S3,
+                    _s3ClientFactory.GetClient(vendorName, vendor.S3)),
 
                 _ => throw new InvalidOperationException(
                     $"Storage provider '{vendor.Provider}' is not supported.")
