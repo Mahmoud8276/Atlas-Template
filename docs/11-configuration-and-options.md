@@ -27,7 +27,20 @@ Every environment-specific value Atlas needs — connection strings, signing key
     }
   },
   "Storage": {
-    "BaseUrl": ""
+    "BaseUrl": "",
+    "UrlSigningKey": "",
+    "Vendors": {
+      "Local": {
+        "Provider": "Local",
+        "Public": {
+          "RootPath": "wwwroot/files",
+          "RequestPath": "/files"
+        },
+        "Private": {
+          "RootPath": "storage/private"
+        }
+      }
+    }
   },
   "Jwt": {
     "Key": "",
@@ -70,7 +83,9 @@ Every environment-specific value Atlas needs — connection strings, signing key
 | `Email:Host` / `Email:Port` | Your SMTP provider's server address and port. | Supplied by your SMTP provider — for Gmail, `smtp.gmail.com` on port `587`. |
 | `Email:SenderEmail` / `Email:SenderName` | The address and display name mail is sent from. | The mailbox you're sending through, and whatever display name you want recipients to see. |
 | `Email:Password` | Credential used to authenticate with the SMTP server. | For Gmail, an app password generated from your Google account — not your regular account password. See [`docs/08-email-system.md`](08-email-system.md) for how these are used to send mail. |
-| `Storage:BaseUrl` | The base URL the running application is reachable at, used to build absolute links such as email confirmation URLs and uploaded image URLs. | Locally, whatever `launchSettings.json` has the API listening on (e.g. `https://localhost:7001`); in a deployed environment, that environment's actual public URL. |
+| `Storage:BaseUrl` | The base URL the running application is reachable at, used to build absolute links such as email confirmation URLs and uploaded image URLs, and to build local file URLs. | Locally, whatever `launchSettings.json` has the API listening on (e.g. `https://localhost:7001`); in a deployed environment, that environment's actual public URL. |
+| `Storage:UrlSigningKey` | HMAC key used to sign short-lived private local download links. Required whenever a local private destination is configured. | Any long random secret — at least 32 characters. Rotating it invalidates every outstanding private local link. |
+| `Storage:Vendors:<name>` | One storage vendor and its public and/or private destinations. `Provider` is `Local` or `S3`; S3 vendors add a shared `S3` connection section. | A deliberate choice made in configuration, then selected in code with `IStorageResolver.Get(...)`. See [`docs/15-file-storage.md`](15-file-storage.md). |
 | `Authentication:Google:Enabled` / `ClientId` | Whether Google sign-in is offered, and the OAuth client id its `id_token`s are validated against. | The client id from your Google Cloud OAuth credentials. See [`docs/12-external-login.md`](12-external-login.md). |
 | `Authentication:Facebook:Enabled` / `AppId` / `AppSecret` | Whether Facebook sign-in is offered, plus the app credentials used to verify an access token belongs to your app. | The app id and secret from your Facebook app's settings. See [`docs/12-external-login.md`](12-external-login.md). |
 
@@ -124,6 +139,8 @@ public class DatabaseOptions
 ```
 
 `Options.cs` binds it with `ValidateOnStart()` and registers `DatabaseOptionsValidator`. A missing or blank active connection string, an undefined provider, or a migrations assembly that cannot be loaded therefore fails while the app is starting, not on the first request. Settings for the inactive provider are intentionally ignored.
+
+`StorageOptions` is bound and validated the same way. `StorageOptionsValidator` checks every configured vendor and destination — that public local roots are inside `wwwroot`, private local roots are outside it and distinct, required signing keys and S3 buckets are present, and S3 credentials are either complete or absent. Storage configuration problems therefore stop startup instead of surfacing on the first upload. See [15 — File Storage](15-file-storage.md) for the full rules.
 
 `ApplicationDbContext.cs` reads `IOptions<DatabaseOptions>.Value` at service registration time and calls `UseSqlServer` or `UseNpgsql` with the active provider's connection string and migrations assembly. No other layer needs to know which provider is in use.
 

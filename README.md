@@ -34,6 +34,7 @@ You're a .NET developer starting a new Web API project and want a solid, opinion
 |---|---|
 | Framework | ASP.NET Core 8 (.NET 8) |
 | Data access | Entity Framework Core 8 (SQL Server or PostgreSQL, selected at startup) |
+| File storage | Local filesystem or any S3-compatible service (Backblaze B2, IDrive e2, AWS S3, MinIO, Cloudflare R2) |
 | Identity & auth | ASP.NET Core Identity, JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`) |
 | External login | Google.Apis.Auth (Google id_token), Facebook Graph API |
 | Validation | FluentValidation |
@@ -89,7 +90,7 @@ Atlas-template/
 - **Consistent response envelope** (`Response` / `Response<T>`) for handled outcomes (validation failures use `ValidationProblemDetails`)
 - **Data seeders** with automatic discovery via reflection and explicit run ordering
 - **Custom email system** — layout-wrapped HTML templates sent via MailKit
-- **File upload handling** 
+- **Multi-vendor file storage** — local filesystem or any S3-compatible vendor (Backblaze B2, IDrive e2, AWS S3, MinIO, R2), with vendor and visibility chosen explicitly in code; private S3 objects use presigned URLs and private local files use signed, expiring download links
 - **Fully implemented account flow** — register, login, confirm email, forget/reset password, refresh/revoke token, get/update/delete own profile, change password
 - **Multiple database providers** — SQL Server or PostgreSQL selected through strongly typed configuration, with a separate migrations project per provider
 - **Options pattern** for typed configuration (e.g. `EmailOptions`, `DatabaseOptions`)
@@ -158,7 +159,20 @@ Atlas Template uses the standard ASP.NET Core configuration system. Configure th
   },
 
   "Storage": {
-    "BaseUrl": "" // Application base URL, used when generating file and application URLs
+    "BaseUrl": "", // Application base URL, used for local file URLs and email links
+    "UrlSigningKey": "", // Long random HMAC key for private local download links
+    "Vendors": {
+      "Local": {
+        "Provider": "Local",
+        "Public": {
+          "RootPath": "wwwroot/files", // Must be inside wwwroot so it is served statically
+          "RequestPath": "/files"
+        },
+        "Private": {
+          "RootPath": "storage/private" // Must stay outside wwwroot
+        }
+      }
+    }
   },
 
   "Jwt": {
@@ -249,3 +263,4 @@ Each file in `docs/` covers one part of the template in a tutorial style — a s
 | 12 | [External Login](docs/12-external-login.md) | Google/Facebook sign-in via client-side token exchange, and adding your own provider |
 | 13 | [Database Providers](docs/13-database-providers.md) | Selecting SQL Server or PostgreSQL, provider-specific migrations, and adding a provider |
 | 14 | [Validation](docs/14-validation.md) | FluentValidation validators in Core, the global filter, and `ValidationProblemDetails` |
+| 15 | [File Storage](docs/15-file-storage.md) | Local and S3-compatible vendors, public/private destinations, and signed private downloads |

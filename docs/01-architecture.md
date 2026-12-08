@@ -63,7 +63,7 @@ The innermost layer containing the application's core models, contracts, and sha
 It contains:
 
 * Domain models such as `AppUser`, `UserRole`, `RefreshToken`, and `BaseModel<TKey>`
-* Interfaces such as `IGenericRepository`, `IUnitOfWork`, `ISpecification`, and `IDataSeeder`
+* Interfaces such as `IGenericRepository`, `IUnitOfWork`, `ISpecification`, `IDataSeeder`, `IFileStorage`, and `IStorageResolver`
 * DTOs and shared data contracts
 * FluentValidation validators for those DTOs (see [14 — Validation](14-validation.md))
 * Application exceptions and the `AppException` hierarchy
@@ -116,6 +116,7 @@ It contains:
 
 * Generic `ReadService` and `WriteService` base classes
 * Feature-specific services such as `AccountService`, `UserService`, `TokenService`, and `EmailService`
+* Storage implementations (`LocalFileStorage`, `S3FileStorage`) and the resolver that caches one destination per vendor and visibility
 * Mapster mappings
 * `Response` and `Response<T>` models
 * Service and infrastructure registration extensions

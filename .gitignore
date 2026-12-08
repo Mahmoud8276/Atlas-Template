@@ -488,5 +488,7 @@ $RECYCLE.BIN/
 **/appsettings.Production.json
 
 src/Atlas.Template.Api/wwwroot/files/UserImages/*
+# Local private file storage (must stay outside wwwroot and out of git)
+src/Atlas.Template.Api/storage/
 src/Atlas.Template.Migrations.SqlServer/Migrations/*
 src/Atlas.Template.Migrations.PostgreSql/Migrations/*
