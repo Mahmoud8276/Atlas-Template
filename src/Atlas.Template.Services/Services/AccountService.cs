@@ -1,5 +1,6 @@
 ﻿using Atlas.Template.Core.Dtos.AccountDtos;
 using Atlas.Template.Core.Dtos.AppUserDtos;
+using Atlas.Template.Core.Constants;
 using Atlas.Template.Core.Enums;
 using Atlas.Template.Core.Exceptions;
 using Atlas.Template.Core.Interfaces;
@@ -7,6 +8,7 @@ using Atlas.Template.Core.Models;
 using Atlas.Template.Services.Emails;
 using Atlas.Template.Services.Helpers;
 using Atlas.Template.Services.IServices;
+using Atlas.Template.Services.Mappings;
 using Atlas.Template.Services.Responses;
 using Mapster;
 using Microsoft.AspNetCore.Http;
@@ -34,6 +36,7 @@ namespace Atlas.Template.Services.Services
         private readonly ILogger<AccountService> _logger;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IExternalAuthProviderResolver _externalAuthProviderResolver;
+        private readonly IFileStorage _userImages;
 
         public AccountService(
             SignInManager<AppUser> signInManager,
@@ -44,7 +47,8 @@ namespace Atlas.Template.Services.Services
             IUnitOfWork unitOfWork,
             ILogger<AccountService> logger,
             IHttpContextAccessor httpContextAccessor,
-            IExternalAuthProviderResolver externalAuthProviderResolver)
+            IExternalAuthProviderResolver externalAuthProviderResolver,
+            IStorageResolver storageResolver)
         {
             _signInManager = signInManager;
             _userManager = userManager;
@@ -55,6 +59,7 @@ namespace Atlas.Template.Services.Services
             _logger = logger;
             _httpContextAccessor = httpContextAccessor;
             _externalAuthProviderResolver = externalAuthProviderResolver;
+            _userImages = storageResolver.Get(StorageVendor.Local, StorageVisibility.Public);
         }
 
         private async Task<bool> UserExistsAsync(string email)
@@ -82,8 +87,22 @@ namespace Atlas.Template.Services.Services
         {
             if (!string.IsNullOrEmpty(imageName))
             {
-                await FileHelper.DeleteFileAsync(imageName, "UserImages");
+                await _userImages.DeleteAsync(imageName, StorageFolders.UserImages);
             }
+        }
+
+        private async Task<string> UploadUserImageAsync(IFormFile image)
+        {
+            await using var stream = image.OpenReadStream();
+
+            var stored = await _userImages.UploadAsync(
+                stream,
+                image.FileName,
+                image.ContentType,
+                StorageFolders.UserImages,
+                image.Length);
+
+            return stored.FileName;
         }
 
         private async Task<LoginDetailsDto> BuildLoginResultAsync(AppUser user)
@@ -100,8 +119,7 @@ namespace Atlas.Template.Services.Services
                 await _userManager.UpdateAsync(user);
             }
 
-            var userDetails = user.Adapt<UserDetailsDto>();
-            userDetails.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var userDetails = await user.ToDetailsDtoAsync(_userImages, _userManager);
 
             return new LoginDetailsDto()
             {
@@ -238,8 +256,7 @@ namespace Atlas.Template.Services.Services
 
             if (dto.UserImage != null)
             {
-                var imageName = await FileHelper.UploadFileAsync(dto.UserImage, "UserImages");
-                appUser.Image = imageName;
+                appUser.Image = await UploadUserImageAsync(dto.UserImage);
             }
 
             using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -452,8 +469,7 @@ namespace Atlas.Template.Services.Services
             user.RefreshTokens.Add(newRefreshToken);
             await _userManager.UpdateAsync(user);
 
-            var userDetails = user.Adapt<UserDetailsDto>();
-            userDetails.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var userDetails = await user.ToDetailsDtoAsync(_userImages, _userManager);
 
             return Response<LoginDetailsDto>.Success(new LoginDetailsDto()
             {
@@ -489,8 +505,7 @@ namespace Atlas.Template.Services.Services
             if (user == null)
                 return Response.NotFound(message: "User does not exist!");
 
-            var userDetails = user.Adapt<UserDetailsDto>();
-            userDetails.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var userDetails = await user.ToDetailsDtoAsync(_userImages, _userManager);
 
             return Response.Success(data: userDetails);
         }
@@ -515,7 +530,7 @@ namespace Atlas.Template.Services.Services
             }
             else if (dto.UserImage != null)
             {
-                newlyUploadedImage = await FileHelper.UploadFileAsync(dto.UserImage, "UserImages");
+                newlyUploadedImage = await UploadUserImageAsync(dto.UserImage);
                 user.Image = newlyUploadedImage;
             }
 
@@ -534,8 +549,7 @@ namespace Atlas.Template.Services.Services
             if ((dto.RemoveImage || newlyUploadedImage != null) && !string.IsNullOrEmpty(previousImage))
                 await RemoveUserImageAsync(previousImage);
 
-            var userDetails = user.Adapt<UserDetailsDto>();
-            userDetails.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var userDetails = await user.ToDetailsDtoAsync(_userImages, _userManager);
 
             return Response.Success(userDetails);
         }

@@ -14,7 +14,11 @@ namespace Atlas.Template.Core.Interfaces
     /// </summary>
     public interface IFileStorage
     {
-        StorageVendor Vendor { get; }
+        /// <summary>
+        /// The configured vendor name, e.g. "Local", "Backblaze" or any
+        /// S3-compatible vendor added through configuration.
+        /// </summary>
+        string VendorName { get; }
 
         StorageVisibility Visibility { get; }
 

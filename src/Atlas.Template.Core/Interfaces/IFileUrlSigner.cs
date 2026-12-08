@@ -1,4 +1,3 @@
-using Atlas.Template.Core.Enums;
 using Atlas.Template.Core.Models;
 using System;
 
@@ -11,7 +10,7 @@ namespace Atlas.Template.Core.Interfaces
     public interface IFileUrlSigner
     {
         string CreateToken(
-            StorageVendor vendor,
+            string vendorName,
             string folder,
             string fileName,
             TimeSpan lifetime);

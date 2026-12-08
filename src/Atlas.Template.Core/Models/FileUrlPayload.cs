@@ -1,4 +1,3 @@
-using Atlas.Template.Core.Enums;
 using System;
 
 namespace Atlas.Template.Core.Models
@@ -7,7 +6,7 @@ namespace Atlas.Template.Core.Models
     /// The validated contents of a private local download token.
     /// </summary>
     public sealed record FileUrlPayload(
-        StorageVendor Vendor,
+        string VendorName,
         string Folder,
         string FileName,
         DateTimeOffset ExpiresAt);

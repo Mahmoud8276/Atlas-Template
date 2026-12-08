@@ -1,12 +1,15 @@
 ﻿using Atlas.Template.Core.Dtos;
 using Atlas.Template.Core.Dtos.AppUserDtos;
+using Atlas.Template.Core.Enums;
+using Atlas.Template.Core.Interfaces;
 using Atlas.Template.Core.Models;
 using Atlas.Template.Services.IServices;
+using Atlas.Template.Services.Mappings;
 using Atlas.Template.Services.Responses;
 using Atlas.Template.Services.SpecificationParams;
-using Mapster;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -15,11 +18,13 @@ namespace Atlas.Template.Services.Services
     public class UserService : IUserService
     {
         private readonly UserManager<AppUser> _userManager;
-        public UserService(UserManager<AppUser> userManager)
+        private readonly IFileStorage _userImages;
+
+        public UserService(UserManager<AppUser> userManager, IStorageResolver storageResolver)
         {
             _userManager = userManager;
+            _userImages = storageResolver.Get(StorageVendor.Local, StorageVisibility.Public);
         }
-
 
         public async Task<Response> GetAllAsync(UserSpecParams specParams)
         {
@@ -35,13 +40,9 @@ namespace Atlas.Template.Services.Services
             .Take(specParams.PageSize)
             .ToListAsync();
 
-
-            var usersData = users.Select(u =>
-            {
-                var userData = u.Adapt<UserDetailsDto>();
-                userData.Roles = _userManager.GetRolesAsync(u).Result.ToList();
-                return userData;
-            });
+            var usersData = new List<UserDetailsDto>(users.Count);
+            foreach (var user in users)
+                usersData.Add(await user.ToDetailsDtoAsync(_userImages, _userManager));
 
             var pagination = new Pagination(
                 specParams.PageIndex,
@@ -49,7 +50,6 @@ namespace Atlas.Template.Services.Services
                 usersCount,
                 usersData
                 );
-
 
             return Response.Success(data: pagination);
         }
@@ -60,8 +60,7 @@ namespace Atlas.Template.Services.Services
             if (user == null)
                 return Response.NotFound(message: "User not found");
 
-            var userData = user.Adapt<UserDetailsDto>();
-            userData.Roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var userData = await user.ToDetailsDtoAsync(_userImages, _userManager);
             return Response.Success(data: userData);
         }
     }

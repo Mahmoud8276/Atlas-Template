@@ -11,9 +11,10 @@ namespace Atlas.Template.Services.ApplicatoinServicesConfig
             services.AddApplicationDbContextConfigurations();
             services.AddIdentityConfigurations();
             services.AddDataSeedersConfigurations();
+            services.AddStorageConfigurations();
             services.AddCustomServicesConfigurations();
             services.AddRepositoriesConfigurations();
-            services.AddMappingProfilesConfigurations(config);
+            services.AddMappingProfilesConfigurations();
             services.AddValidation();
             services.AddAuthenticationAndAuthorizationConfigurations(config);
 

@@ -1,27 +1,14 @@
-﻿using Atlas.Template.Core.Dtos.AppUserDtos;
-using Atlas.Template.Core.Models;
-using Mapster;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 
 namespace Atlas.Template.Services.ApplicatoinServicesConfig
 {
     public static class MappingProfiles
     {
-        public static IServiceCollection AddMappingProfilesConfigurations(
-            this IServiceCollection services,
-            IConfiguration config)
+        public static IServiceCollection AddMappingProfilesConfigurations(this IServiceCollection services)
         {
-            Configure(config["Storage:BaseUrl"]);
-
+            // User image URLs are resolved per storage destination at read time
+            // (see UserDetailsMapping); no static URL mapping belongs here.
             return services;
-        }
-
-        public static void Configure(string? baseUrl)
-        {
-            TypeAdapterConfig<AppUser, UserDetailsDto>
-                .NewConfig()
-                .Map(dest => dest.ImageUrl, src => $"{baseUrl}/files/UserImages/{src.Image}");
         }
     }
 }
