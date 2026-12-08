@@ -61,7 +61,8 @@ namespace Atlas.Template.IntegrationTests
 
             var token = factory.Services.GetRequiredService<IFileUrlSigner>()
                 .CreateToken("Local", "folder", "file.txt", TimeSpan.FromMinutes(5));
-            var tampered = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
+            var parts = token.Split('.');
+            var tampered = (parts[0][0] == 'A' ? 'B' : 'A') + parts[0][1..] + "." + parts[1];
 
             var response = await client.GetAsync($"/api/v1/files/{tampered}");
 

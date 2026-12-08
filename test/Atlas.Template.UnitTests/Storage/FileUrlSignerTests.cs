@@ -31,7 +31,7 @@ namespace Atlas.Template.UnitTests.Storage
             var token = signer.CreateToken("Local", "folder", "file.txt", TimeSpan.FromMinutes(5));
 
             var parts = token.Split('.');
-            var tamperedPayload = parts[0][..^1] + (parts[0][^1] == 'A' ? 'B' : 'A');
+            var tamperedPayload = (parts[0][0] == 'A' ? 'B' : 'A') + parts[0][1..];
             var tampered = $"{tamperedPayload}.{parts[1]}";
 
             Assert.False(signer.TryValidate(tampered, out var payload));
